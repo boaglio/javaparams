@@ -27,7 +27,8 @@ public class SwaggerDarkCSS {
     public ResponseEntity<String> serveCss() throws IOException {
 
         var resource1 = new ClassPathResource("static/swagger-ui.css");
-        var resource2 = "/META-INF/resources/webjars/swagger-ui/5.20.1/swagger-ui.css";
+        // Version must match the swagger-ui webjar bundled by springdoc (see pom.xml)
+        var resource2 = "/META-INF/resources/webjars/swagger-ui/5.32.2/swagger-ui.css";
 
         String cssCustom;
         try (var inputStream = resource1.getInputStream()) {
