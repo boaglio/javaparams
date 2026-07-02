@@ -1,0 +1,34 @@
+[Unit]
+Description=Java Params (Spring Boot)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=javaparams
+Group=javaparams
+WorkingDirectory=/opt/javaparams
+
+# Secrets + JVM tuning (see deploy/javaparams.env)
+EnvironmentFile=/etc/javaparams/javaparams.env
+
+# $JAVA_OPTS is intentionally unquoted so its flags are split into args.
+ExecStart=/usr/bin/java $JAVA_OPTS -jar /opt/javaparams/javaparams.jar
+
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=5
+
+# Give the JVM room to shut down cleanly (H2 flushes to disk on exit).
+TimeoutStopSec=30
+
+# --- Hardening ---
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+# The app only needs to write its H2 data directory.
+ReadWritePaths=/opt/javaparams/data
+
+[Install]
+WantedBy=multi-user.target

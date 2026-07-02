@@ -10,15 +10,15 @@ Live demo: https://javaparams.herokuapp.com/ · Source: https://github.com/boagl
 
 ## Tech stack
 
-- **Java 21**, **Spring Boot 3.4.5** (`spring-boot-starter-parent`)
+- **Java 25**, **Spring Boot 4.1.0** (`spring-boot-starter-parent`; runs on Spring Framework 7 / Security 7)
 - **Maven** (use the wrapper: `./mvnw`)
 - **Spring MVC** (REST) + **Thymeleaf** (server-side templates, with `thymeleaf-extras-springsecurity6`)
 - **Spring Data JPA** / Hibernate over an **H2** database (file-based in prod, in-memory for tests)
 - **Spring Security** with **OAuth2 login via GitHub**
-- **springdoc-openapi** for Swagger UI
+- **springdoc-openapi** 3.0.x for Swagger UI (Spring Boot 4 compatible)
 - **Spring Boot Actuator** for health/info/mappings endpoints
 - **WebJars** (Bootstrap 5.3.5, jQuery 3.7.1) for front-end assets
-- **JUnit 5**, **Mockito**, **spring-security-test** for testing
+- **JUnit 5**, **Mockito**, **spring-security-test**, **spring-boot-starter-webmvc-test** (Boot 4 MockMvc slice) for testing
 
 ## Layout
 
@@ -84,6 +84,20 @@ Tests reference the same variables (`src/test/resources/application.yaml`); expo
 
 - **Prod/dev:** file-based H2 at `jdbc:h2:file:./javaparams` (`ddl-auto: none` — schema is not auto-created by Hibernate).
 - **Tests:** in-memory H2 (`jdbc:h2:mem:javaparams-test`), seeded from `src/test/resources/schema.sql` + `data.sql` (10 JVM parameters). `ParameterRepoTest` asserts a count of 10 — update it if you change the seed data.
+
+## Production deployment
+
+- Hosted on a **512 MB DigitalOcean Droplet** at **https://javaparams.boaglio.com**,
+  run as a native `systemd` service behind **nginx** with **Let's Encrypt** TLS.
+- Activated with the **`prod`** Spring profile (`src/main/resources/application-prod.yaml`):
+  quiet logging, Thymeleaf cache on, `ddl-auto: update`, lazy init, loopback bind,
+  and `forward-headers-strategy: framework` so OAuth redirects use the public HTTPS URL.
+- On the persistent H2 file, `DataSeeder` (`@Profile("prod")`) seeds the 10-parameter
+  catalog **only when the DB is empty**, so likes/votes survive restarts.
+- Everything for provisioning and shipping lives in **`deploy/`** — see
+  [`deploy/DEPLOY.md`](deploy/DEPLOY.md). Build the jar locally and ship it with
+  `deploy/deploy.sh`; the 512 MB server only runs the jar (JVM tuned with SerialGC,
+  `-Xmx192m`; a 1 GB swap file backs it up).
 
 ## Useful URLs (when running locally)
 
