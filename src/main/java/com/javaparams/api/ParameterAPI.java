@@ -2,7 +2,6 @@ package com.javaparams.api;
 
 import com.javaparams.domain.Parameter;
 import com.javaparams.repo.ParameterRepository;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -19,7 +18,7 @@ public class ParameterAPI {
 
 	@GetMapping("/api/parameter/find")
 	public List<Parameter> findAll() {
-		return parameterRepository.findAll(PageRequest.of(0, 100)).getContent();
+		return parameterRepository.findAll();
 	}
 	
 	@GetMapping("/api/parameter/top")

@@ -51,15 +51,7 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>
 		</dependency>
-		<!-- Spring Data -->
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-data-jpa</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>jakarta.persistence</groupId>
-			<artifactId>jakarta.persistence-api</artifactId>
-		</dependency>
+		<!-- Bean Validation -->
 		<dependency>
 			<groupId>org.hibernate.validator</groupId>
 			<artifactId>hibernate-validator</artifactId>
@@ -83,18 +75,6 @@
 			<artifactId>spring-security-test</artifactId>
 			<scope>test</scope>
 		</dependency>
-		<!-- H2 Driver -->
-		<dependency>
-			<groupId>com.h2database</groupId>
-			<artifactId>h2</artifactId>
-			<version>2.3.232</version>
-		</dependency>
-		<!-- Swagger -->
-		<dependency>
-			<groupId>org.springdoc</groupId>
-			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-			<version>3.0.3</version>
-		</dependency>
 		<!-- Spring Boot Test Framework -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -114,6 +94,29 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+			<!-- GraalVM native image. Version managed by the Spring Boot parent;
+			     the parent's `native` profile binds process-aot + native:compile.
+			     Build with: mvn -Pnative native:compile   (see build-native.sh) -->
+			<plugin>
+				<groupId>org.graalvm.buildtools</groupId>
+				<artifactId>native-maven-plugin</artifactId>
+				<configuration>
+					<!-- Pull the GraalVM reachability metadata for 3rd-party libs, and
+					     initialize the config object (avoids an add-reachability-metadata NPE). -->
+					<metadataRepository>
+						<enabled>true</enabled>
+					</metadataRepository>
+					<!-- A stable, self-describing binary name. -->
+					<imageName>javaparams</imageName>
+					<buildArgs>
+						<!-- Pure native image (fail rather than embed a JVM fallback)
+						     and the low-footprint serial GC — good for a tiny server.
+						     Both are supported by GraalVM Community Edition. -->
+						<buildArg>--no-fallback</buildArg>
+						<buildArg>--gc=serial</buildArg>
+					</buildArgs>
+				</configuration>
 			</plugin>
 		</plugins>
 	</build>

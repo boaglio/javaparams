@@ -4,7 +4,7 @@ Guidance for AI coding agents working in the **javaparams** repository.
 
 ## Project overview
 
-**Java Params** is a small Spring Boot web app that serves a curated, community-liked guide of JVM parameters. Users browse the most-liked parameters publicly, log in with GitHub (OAuth2), and "like" parameters (one vote per user). It exposes both a Thymeleaf-rendered page and a JSON REST API documented with Swagger/OpenAPI.
+**Java Params** is a small Spring Boot web app that serves a curated, community-liked guide of JVM parameters. Users browse the most-liked parameters publicly, log in with GitHub (OAuth2), and "like" parameters (one vote per user). It exposes both a Thymeleaf-rendered page and a JSON REST API.
 
 Live demo: https://javaparams.herokuapp.com/ · Source: https://github.com/boaglio/javaparams
 
@@ -15,7 +15,6 @@ Live demo: https://javaparams.herokuapp.com/ · Source: https://github.com/boagl
 - **Spring MVC** (REST) + **Thymeleaf** (server-side templates, with `thymeleaf-extras-springsecurity6`)
 - **Spring Data JPA** / Hibernate over an **H2** database (file-based in prod, in-memory for tests)
 - **Spring Security** with **OAuth2 login via GitHub**
-- **springdoc-openapi** 3.0.x for Swagger UI (Spring Boot 4 compatible)
 - **Spring Boot Actuator** for health/info/mappings endpoints
 - **WebJars** (Bootstrap 5.3.5, jQuery 3.7.1) for front-end assets
 - **JUnit 5**, **Mockito**, **spring-security-test**, **spring-boot-starter-webmvc-test** (Boot 4 MockMvc slice) for testing
@@ -29,7 +28,7 @@ src/main/java/com/javaparams/
   controller/     # @Controller MVC / Thymeleaf (LoginController)
   domain/         # JPA entities (Parameter, Vote)
   repo/           # Spring Data JPA repositories (ParameterRepository, VoteRepository)
-  config/         # Security, OpenAPI/Swagger, config properties
+  config/         # Security, config properties
 src/main/resources/
   application.yaml          # main config
   templates/index.html      # Thymeleaf home page
@@ -102,7 +101,6 @@ Tests reference the same variables (`src/test/resources/application.yaml`); expo
 ## Useful URLs (when running locally)
 
 - App home: http://localhost:8080/
-- Swagger UI: http://localhost:8080/swagger-ui.html
 - Actuator: http://localhost:8080/actuator (health, info, mappings)
 
 ## Conventions & notes for agents

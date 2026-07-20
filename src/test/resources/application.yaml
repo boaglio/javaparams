@@ -9,24 +9,13 @@ info:
 logging:
   level:
     org:
-      hibernate:
-        SQL: DEBUG
-        type.descriptor.sql.BasicBinder: TRACE
       springframework:
         web: DEBUG
-        data: DEBUG
         security: DEBUG
     com:
       javaparams: DEBUG
 
 management:
-  health:
-    db:
-      enabled: true
-    defaults:
-      enabled: true
-    diskspace:
-      enabled: true
   endpoint:
     health:
       show-details: always
@@ -39,21 +28,12 @@ management:
           - info
           - mappings
 
-# Database
+# Isolated, throwaway JSON database per test run (never touches the app's file).
+javaparams:
+  db:
+    file: ${java.io.tmpdir}/javaparams-test-${random.uuid}.json
 
 spring:
-  datasource:
-    initialization-mode: always
-    url: jdbc:h2:mem:javaparams-test
-    username: sa
-    password:
-  h2:
-    console:
-      enable: false
-  jpa:
-    hibernate:
-      ddl-auto: none
-    show-sql: true
   thymeleaf:
     cache: false
   security:
@@ -63,17 +43,6 @@ spring:
           github:
             clientId: ${GITHUB_CLIENT_ID}
             clientSecret: ${GITHUB_CLIENT_SECRET}
-
-# Spring DOC
-springdoc:
-  version: '@springdoc.version@'
-  swagger-ui:
-    display-request-duration: true
-    groups-order: DESC
-    operationsSorter: method
-    disable-swagger-default-url: false
-    use-root-path: false
-  show-actuator: false
 
 # security
 security:

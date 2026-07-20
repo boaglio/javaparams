@@ -1,0 +1,12 @@
+[
+  { "id": 1,  "name": "-Xmx",                            "description": "Sets the maximum heap size for the JVM." },
+  { "id": 2,  "name": "-Xms",                            "description": "Sets the minimum and the initial size (in bytes) of the heap." },
+  { "id": 3,  "name": "-XX:+UseG1GC",                    "description": "Enables the G1 garbage collector." },
+  { "id": 4,  "name": "-XX:+UseParallelGC",              "description": "Enables the parallel garbage collector." },
+  { "id": 5,  "name": "-XX:MaxPermSize",                 "description": "Sets the maximum size of the permanent generation." },
+  { "id": 6,  "name": "-XX:+PrintGCDetails",             "description": "Prints detailed information about each garbage collection." },
+  { "id": 7,  "name": "-XX:+HeapDumpOnOutOfMemoryError", "description": "Generates a heap dump when an OutOfMemoryError occurs." },
+  { "id": 8,  "name": "-Dfile.encoding=UTF-8",           "description": "Sets the default file encoding to UTF-8." },
+  { "id": 9,  "name": "-Duser.timezone=UTC",             "description": "Sets the JVM default timezone to UTC." },
+  { "id": 10, "name": "-XX:NewRatio",                    "description": "Sets the ratio between young and old generation sizes." }
+]

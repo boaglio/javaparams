@@ -4,8 +4,9 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
-## H2 database
-javaparams.*.db
+## JSON file database (created and seeded at runtime)
+javaparams-db.json
+javaparams-db.json.tmp
 
 ### STS ###
 .apt_generated

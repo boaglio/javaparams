@@ -9,20 +9,13 @@ info:
 logging:
   level:
     org:
-      hibernate:
-        SQL: DEBUG
-        type.descriptor.sql.BasicBinder: TRACE
       springframework:
         web: DEBUG
-        data: DEBUG
         security: DEBUG
     com:
       javaparams: DEBUG
 
 management:
-  health:
-    db:
-      enabled: true
   endpoint:
     health:
       show-details: always
@@ -34,21 +27,12 @@ management:
           - info
           - mappings
 
-# Database
+# JSON file database — created and seeded from db/catalog.json on first run.
+javaparams:
+  db:
+    file: ./javaparams-db.json
 
 spring:
-  datasource:
-    url: jdbc:h2:file:./javaparams
-    username: sa
-    password:
-  h2:
-    console:
-      enable: false
-  jpa:
-    database-platform: org.hibernate.dialect.H2Dialect
-    hibernate:
-      ddl-auto: none
-    show-sql: true
   thymeleaf:
     cache: false
   security:
@@ -66,17 +50,6 @@ spring:
            authorization-uri: https://github.com/login/oauth/authorize
            token-uri: https://github.com/login/oauth/access_token
            user-info-uri: https://api.github.com/user
-
-# Spring DOC
-springdoc:
-  version: '@springdoc.version@'
-  swagger-ui:
-    display-request-duration: true
-    groups-order: DESC
-    operationsSorter: method
-    disable-swagger-default-url: false
-    use-root-path: false
-  show-actuator: false
 
 # security
 security:

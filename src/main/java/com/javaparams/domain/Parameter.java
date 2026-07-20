@@ -3,16 +3,14 @@ package com.javaparams.domain;
 import java.util.Objects;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
 
-@Entity
+/**
+ * A JVM parameter in the catalog. Plain POJO persisted as JSON by
+ * {@link com.javaparams.repo.JsonDatabase}.
+ */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@Table(name = "jp_parameter")
 public class Parameter {
 
-    @Id
     private Long    id;
     private String  name;
     private String  description;
@@ -25,7 +23,7 @@ public class Parameter {
 		this.description = description;
 		this.name = name;
 	}
-	
+
 	public Long getId() {
 		return id;
 	}
@@ -69,5 +67,5 @@ public class Parameter {
 				&& Objects.equals(name, other.name)
 				&& Objects.equals(totalLikes, other.totalLikes);
 	}
-    
+
 }

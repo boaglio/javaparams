@@ -3,7 +3,6 @@ package com.javaparams.api;
 import com.javaparams.domain.Vote;
 import com.javaparams.repo.ParameterRepository;
 import com.javaparams.repo.VoteRepository;
-import jakarta.transaction.Transactional;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
@@ -26,7 +25,6 @@ public class ParameterLikesApi {
         this.voteRepository = voteRepository;
     }
 
-    @Transactional
     @PostMapping("/{parameterId}/like")
     public ResponseEntity<Long> likeParameter(@PathVariable Long parameterId, OAuth2AuthenticationToken authentication) {
 

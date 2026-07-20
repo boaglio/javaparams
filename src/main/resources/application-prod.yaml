@@ -1,6 +1,6 @@
 # Production profile (activated with SPRING_PROFILES_ACTIVE=prod).
 # Tuned for a small, memory-constrained server (e.g. a 512 MB Droplet):
-# quiet logging, view caching, no SQL echo, and lazy bean initialization.
+# quiet logging, view caching, and lazy bean initialization.
 
 spring:
   # Defer bean creation until first use — noticeably lower memory and faster boot
@@ -8,29 +8,20 @@ spring:
   main:
     lazy-initialization: true
 
-  datasource:
-    # File-based H2 living on a persistent disk. Override the location with the
-    # JAVAPARAMS_DB env var; defaults to /opt/javaparams/data/javaparams(.mv.db).
-    url: jdbc:h2:file:${JAVAPARAMS_DB:/opt/javaparams/data/javaparams}
-    username: sa
-    password: ${JAVAPARAMS_DB_PASSWORD:}
-
-  jpa:
-    # Let Hibernate create/upgrade the schema on the persistent file the first
-    # time; existing data (and likes) are preserved across restarts.
-    hibernate:
-      ddl-auto: update
-    show-sql: false
-    open-in-view: false
-
   thymeleaf:
     cache: true
+
+# JSON file database living on the persistent disk so it survives restarts and a
+# redeploy that wipes the container's ephemeral filesystem. Override the location
+# with the JAVAPARAMS_DB env var.
+javaparams:
+  db:
+    file: ${JAVAPARAMS_DB:/opt/javaparams/data/javaparams-db.json}
 
 # Trim logging to keep CPU/IO/memory low in production.
 logging:
   level:
     root: INFO
-    org.hibernate: WARN
     org.springframework: WARN
     com.javaparams: INFO
 
@@ -42,11 +33,3 @@ server:
   # This is what makes the GitHub OAuth redirect resolve to
   # https://javaparams.boaglio.com/... instead of http://localhost:8080/...
   forward-headers-strategy: framework
-
-# Swagger/OpenAPI is handy but adds startup cost. Leave it on by default; set
-# these to false if you need to shave more memory on the smallest instances.
-springdoc:
-  api-docs:
-    enabled: true
-  swagger-ui:
-    enabled: true
