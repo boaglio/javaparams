@@ -4,22 +4,17 @@ import java.time.LocalDateTime;
 import java.util.Objects;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import jakarta.persistence.*;
 
-@Entity
+/**
+ * A single "like" cast by a user on a parameter. Plain POJO persisted as JSON by
+ * {@link com.javaparams.repo.JsonDatabase}, which assigns the {@code id}.
+ */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@Table(name = "jp_vote")
 public class Vote {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "seqVoteGen")
-	@SequenceGenerator(name = "seqVoteGen", sequenceName = "seq_jp_vote", allocationSize = 1)
 	private Long id;
-
 	private Long parameterId;
-
 	private String username;
-
 	private LocalDateTime votedAt;
 
 	public Vote() {}
@@ -34,16 +29,32 @@ public class Vote {
 		return id;
 	}
 
+	public void setId(Long id) {
+		this.id = id;
+	}
+
 	public Long getParameterId() {
 		return parameterId;
+	}
+
+	public void setParameterId(Long parameterId) {
+		this.parameterId = parameterId;
 	}
 
 	public String getUsername() {
 		return username;
 	}
 
+	public void setUsername(String username) {
+		this.username = username;
+	}
+
 	public LocalDateTime getVotedAt() {
 		return votedAt;
+	}
+
+	public void setVotedAt(LocalDateTime votedAt) {
+		this.votedAt = votedAt;
 	}
 
 	@Override

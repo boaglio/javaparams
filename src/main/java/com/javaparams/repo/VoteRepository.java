@@ -1,13 +1,31 @@
 package com.javaparams.repo;
 
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
 import com.javaparams.domain.Vote;
- 
-public interface VoteRepository extends JpaRepository<Vote, Long> {
 
-    boolean existsByParameterIdAndUsername(Long parameterId, String username);
+/**
+ * Vote access backed by the {@link JsonDatabase}. Keeps the method names the rest
+ * of the app already used against the former Spring Data JPA repository.
+ */
+@Repository
+public class VoteRepository {
 
-    void deleteByParameterIdAndUsername(Long parameterId, String username);
+    private final JsonDatabase db;
 
+    public VoteRepository(JsonDatabase db) {
+        this.db = db;
+    }
+
+    public boolean existsByParameterIdAndUsername(Long parameterId, String username) {
+        return db.voteExists(parameterId, username);
+    }
+
+    public void deleteByParameterIdAndUsername(Long parameterId, String username) {
+        db.deleteVote(parameterId, username);
+    }
+
+    public Vote save(Vote vote) {
+        return db.saveVote(vote);
+    }
 }
