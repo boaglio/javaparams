@@ -10,7 +10,7 @@ Live demo: https://javaparams.herokuapp.com/ · Source: https://github.com/boagl
 
 ## Tech stack
 
-- **Java 25**, **Spring Boot 4.1.0** (`spring-boot-starter-parent`; runs on Spring Framework 7 / Security 7)
+- **Java 25**, **Spring Boot 4.1.4** (`spring-boot-starter-parent`; runs on Spring Framework 7 / Security 7)
 - **Maven** (use the wrapper: `./mvnw`)
 - **Spring MVC** (REST) + **Thymeleaf** (server-side templates, with `thymeleaf-extras-springsecurity6`)
 - **Spring Data JPA** / Hibernate over an **H2** database (file-based in prod, in-memory for tests)
