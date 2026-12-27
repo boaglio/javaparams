@@ -18,18 +18,31 @@ javaparams:
   db:
     file: ${JAVAPARAMS_DB:/opt/javaparams/data/javaparams-db.json}
 
+# /actuator is public: only say if the app is up, without details, environment or URL mappings.
+management:
+  endpoint:
+    health:
+      show-details: never
+  endpoints:
+    web:
+      exposure:
+        include: health
+
 # Trim logging to keep CPU/IO/memory low in production.
 logging:
   level:
     root: INFO
     org.springframework: WARN
+    # application.yaml sets these two to DEBUG, which writes session ids to the log
+    org.springframework.web: WARN
+    org.springframework.security: WARN
     com.javaparams: INFO
 
 server:
-  # Bind to loopback only — nginx is the sole public entry point.
+  # Bind to loopback only — Apache is the sole public entry point.
   address: 127.0.0.1
-  port: ${SERVER_PORT:8080}
-  # Trust X-Forwarded-* from nginx so Spring reconstructs the public HTTPS URL.
+  port: ${SERVER_PORT:8086}
+  # Trust X-Forwarded-* from Apache so Spring reconstructs the public HTTPS URL.
   # This is what makes the GitHub OAuth redirect resolve to
-  # https://javaparams.boaglio.com/... instead of http://localhost:8080/...
+  # https://javaparams.boaglio.com/... instead of http://localhost:8086/...
   forward-headers-strategy: framework

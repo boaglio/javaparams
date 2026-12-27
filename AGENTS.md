@@ -86,17 +86,15 @@ Tests reference the same variables (`src/test/resources/application.yaml`); expo
 
 ## Production deployment
 
-- Hosted on a **512 MB DigitalOcean Droplet** at **https://javaparams.boaglio.com**,
-  run as a native `systemd` service behind **nginx** with **Let's Encrypt** TLS.
-- Activated with the **`prod`** Spring profile (`src/main/resources/application-prod.yaml`):
-  quiet logging, Thymeleaf cache on, `ddl-auto: update`, lazy init, loopback bind,
-  and `forward-headers-strategy: framework` so OAuth redirects use the public HTTPS URL.
-- On the persistent H2 file, `DataSeeder` (`@Profile("prod")`) seeds the 10-parameter
-  catalog **only when the DB is empty**, so likes/votes survive restarts.
-- Everything for provisioning and shipping lives in **`deploy/`** — see
-  [`deploy/DEPLOY.md`](deploy/DEPLOY.md). Build the jar locally and ship it with
-  `deploy/deploy.sh`; the 512 MB server only runs the jar (JVM tuned with SerialGC,
-  `-Xmx192m`; a 1 GB swap file backs it up).
+- Runs at **https://javaparams.boaglio.com**, on the same server as the blog boaglio.com and other apps, as its own
+  `systemd` service on `127.0.0.1:8086` behind **Apache** with a **Let's Encrypt** certificate. Never install nginx there.
+- The **`prod`** Spring profile (`src/main/resources/application-prod.yaml`) sets quiet logging, Thymeleaf cache, lazy
+  init, loopback bind, only `/actuator/health` (without details), and `forward-headers-strategy: framework` so
+  OAuth redirects use the public HTTPS URL.
+- Data is one JSON file, `/opt/javaparams/data/javaparams-db.json`, seeded from `db/catalog.json` only when it does
+  not exist, so likes survive restarts and deploys.
+- The scripts are in **`deploy/`**, see [`deploy/DEPLOY.md`](deploy/DEPLOY.md): `setup-server.sh` once on the server,
+  then `deploy/deploy.sh` on the PC builds the jar and ships it.
 
 ## Useful URLs (when running locally)
 

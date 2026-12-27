@@ -1,112 +1,54 @@
 # Deploying javaparams to javaparams.boaglio.com
 
-Target: a small **DigitalOcean Droplet (512 MB RAM)** running the app as a native
-`systemd` service behind **nginx** with **Let's Encrypt** TLS. The app runs as a
-tuned JVM (SerialGC, `-Xmx192m`) with a **file-based H2** database on disk, and a
-**1 GB swap file** to stay within the RAM budget.
-
-Building happens on your **dev machine**, not the server — only the jar is shipped.
+The app runs on the boaglio.com server (Ubuntu, Apache, certbot, Java 25), next to the blog and other apps, as its
+own `systemd` service. The jar is built on your PC; the server only runs it.
 
 ```
- Internet ──HTTPS──▶ nginx (:443) ──HTTP──▶ Spring Boot (127.0.0.1:8080)
-                       │                          │
-                  certbot/TLS               H2 file: /opt/javaparams/data
+ Internet ──HTTPS──▶ Apache (:443) ──HTTP──▶ Spring Boot (127.0.0.1:8086)
+                                                  │
+                                     /opt/javaparams/data/javaparams-db.json
 ```
-
-## Files in this directory
 
 | File | Role | Installed to |
 |------|------|--------------|
-| `setup-server.sh` | one-time server bootstrap (run as root on the Droplet) | — |
-| `deploy.sh` | build locally + ship jar + restart (run on dev machine) | — |
+| `setup-server.sh` | setup, once, as root on the server | — |
+| `deploy.sh` | build, copy the jar, restart, health check (on your PC) | — |
 | `javaparams.service` | systemd unit | `/etc/systemd/system/` |
-| `javaparams.env` | secrets + JVM tuning | `/etc/javaparams/javaparams.env` |
-| `nginx-javaparams.conf` | reverse proxy site | `/etc/nginx/sites-available/javaparams` |
+| `javaparams.env` | secrets, port and JVM options | `/etc/javaparams/javaparams.env` |
+| `apache/*.conf` | sites for ports 80 and 443 | `/etc/apache2/sites-available/` |
 
-## Prerequisites
+## First time
 
-- A Droplet with a public IP, Ubuntu/Debian, root SSH access.
-- The domain **boaglio.com** managed somewhere you can add DNS records.
-- A **GitHub OAuth App** (create/update at <https://github.com/settings/developers>):
-  - Homepage URL: `https://javaparams.boaglio.com`
-  - Authorization callback URL: `https://javaparams.boaglio.com/login/oauth2/code/github`
+1. **DNS**: `dig +short javaparams.boaglio.com` must show the server's address.
+2. **Memory**: `free -m` on the server. The app needs about 260 MB.
+3. **GitHub OAuth App** (<https://github.com/settings/developers>):
+   - Homepage URL: `https://javaparams.boaglio.com`
+   - Authorization callback URL: `https://javaparams.boaglio.com/login/oauth2/code/github`
+4. **On the server**, as root, in a clone of this repository:
 
-## Step 1 — DNS
+   ```bash
+   bash deploy/setup-server.sh              # user, service, Apache sites, certificate
+   editor /etc/javaparams/javaparams.env    # GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET
+   ```
 
-Add an **A record**: `javaparams.boaglio.com` → your Droplet's public IP.
-(If you use IPv6, add an `AAAA` record too.) Wait for it to resolve:
+   Until the first deploy the site answers 503.
+5. **On your PC**: `deploy/deploy.sh`
+6. **Check**: `curl https://javaparams.boaglio.com/actuator/health` says `{"status":"UP"}` (it may also list
+   `groups`), then open the site and log in with GitHub.
 
-```bash
-dig +short javaparams.boaglio.com
-```
+## Updates
 
-## Step 2 — Bootstrap the server (once)
+`deploy/deploy.sh`, on your PC. Likes are kept. After a change in `deploy/apache/` or `javaparams.service`, pull on the
+server and run `setup-server.sh` again (it keeps `javaparams.env`).
 
-Copy this repo (or just the `deploy/` folder) to the Droplet and run:
-
-```bash
-sudo bash deploy/setup-server.sh
-```
-
-This installs swap, Temurin 25 JRE, nginx, certbot, the `javaparams` user, and
-the systemd + nginx units. Then edit the secrets:
-
-```bash
-sudo nano /etc/javaparams/javaparams.env      # set GITHUB_CLIENT_ID / _SECRET
-```
-
-## Step 3 — Deploy the jar (from your dev machine)
-
-```bash
-export GITHUB_CLIENT_ID=... GITHUB_CLIENT_SECRET=...   # only needed if tests run
-./deploy/deploy.sh <droplet-ip> root
-```
-
-The app starts on `127.0.0.1:8080`, auto-creates the H2 schema, and seeds the
-10-parameter catalog on first run. Redeploys preserve existing likes/votes.
-
-## Step 4 — Enable HTTPS
-
-```bash
-sudo certbot --nginx -d javaparams.boaglio.com --redirect \
-     -m boaglio@gmail.com --agree-tos
-```
-
-certbot rewrites the nginx site to serve `:443` and redirect `:80`. Renewal is
-automatic via the certbot systemd timer.
-
-## Step 5 — Verify
-
-```bash
-curl -I https://javaparams.boaglio.com/            # 200
-curl  https://javaparams.boaglio.com/actuator/health
-```
-
-Open <https://javaparams.boaglio.com/> and log in with GitHub.
+The port is in two places: `SERVER_PORT` in `/etc/javaparams/javaparams.env` and `apache/javaparams.boaglio.com-le-ssl.conf`.
 
 ## Operations
 
 ```bash
-sudo systemctl status javaparams        # state
-sudo journalctl -u javaparams -f        # live logs
-sudo systemctl restart javaparams       # restart
+systemctl status javaparams
+journalctl -u javaparams -f
+cp /opt/javaparams/data/javaparams-db.json ~/javaparams-db-$(date +%F).json   # backup; no need to stop the app
 ```
 
-**Database** lives at `/opt/javaparams/data/javaparams.mv.db`. Back it up:
-
-```bash
-sudo systemctl stop javaparams
-sudo cp /opt/javaparams/data/javaparams.mv.db ~/javaparams-backup-$(date +%F).mv.db
-sudo systemctl start javaparams
-```
-
-## Memory notes (512 MB)
-
-Idle RSS is ~260 MB with the default flags. If the box feels tight:
-
-- Lower the heap in `javaparams.env`: `-Xmx160m` (or `-Xmx144m`).
-- Disable Swagger in production (`application-prod.yaml`):
-  `springdoc.api-docs.enabled=false`, `springdoc.swagger-ui.enabled=false`.
-- Confirm swap is active: `swapon --show` and `free -m`.
-
-If you later outgrow 512 MB, resize the Droplet — no config changes needed.
+If memory is tight, lower `-Xmx192m` in `javaparams.env`, or try the native image (`build-native.sh`).

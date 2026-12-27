@@ -1,42 +1,44 @@
 #!/usr/bin/env bash
 #
-# Build the jar locally and ship it to the Droplet, then restart the service.
-# Building here (not on the 512 MB server) keeps the server lean.
+# Build the jar on this PC (with tests), copy it to the server and restart the service.
 #
 # Usage:
-#     ./deploy/deploy.sh <server-host-or-ip> [ssh-user]
-#
-# Example:
-#     ./deploy/deploy.sh 203.0.113.10 root
+#     deploy/deploy.sh [host] [ssh-user]      # default: boaglio.com root
+#     SSH_PORT=22 deploy/deploy.sh other-host # default port: 2288
 
 set -euo pipefail
 
-SERVER="${1:?Usage: deploy.sh <server-host-or-ip> [ssh-user]}"
-SSH_USER="${2:-root}"
-REMOTE="$SSH_USER@$SERVER"
+REMOTE="${2:-root}@${1:-boaglio.com}"
+SSH_PORT="${SSH_PORT:-2288}"
 
-REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$REPO_DIR"
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-echo "==> Building jar locally"
-if [[ -x ./mvnw ]] && [[ -f .mvn/wrapper/maven-wrapper.jar ]]; then MVN=./mvnw; else MVN=mvn; fi
-$MVN -q -DskipTests clean package
+./build.sh
 JAR=target/javaparams.jar
-[[ -f "$JAR" ]] || { echo "Build produced no $JAR" >&2; exit 1; }
-echo "    built $(du -h "$JAR" | cut -f1) $JAR"
 
-echo "==> Uploading to $REMOTE"
-# Stage to a temp path, then move into place and restart (minimizes downtime
-# and avoids a half-written jar).
-scp "$JAR" "$REMOTE:/tmp/javaparams.jar.new"
-ssh "$REMOTE" 'bash -s' <<'REMOTE_CMDS'
+echo "==> Uploading to $REMOTE (port $SSH_PORT)"
+scp -P "$SSH_PORT" "$JAR" "$REMOTE:/opt/javaparams/javaparams.jar.new"
+ssh -p "$SSH_PORT" "$REMOTE" 'bash -s' <<'REMOTE_CMDS'
 set -euo pipefail
-install -o javaparams -g javaparams -m 644 /tmp/javaparams.jar.new /opt/javaparams/javaparams.jar
-rm -f /tmp/javaparams.jar.new
+ENV_FILE=/etc/javaparams/javaparams.env
+cd /opt/javaparams
+if grep -q '^GITHUB_CLIENT_.*=changeme' "$ENV_FILE"; then
+  echo "ERROR: set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET in $ENV_FILE first" >&2
+  exit 1
+fi
+PORT=$(sed -n 's/^SERVER_PORT=//p' "$ENV_FILE")
+chown root:root javaparams.jar.new
+chmod 644 javaparams.jar.new
+mv javaparams.jar.new javaparams.jar
 systemctl restart javaparams
-sleep 3
-systemctl --no-pager --lines=0 status javaparams | head -5
+for _ in $(seq 60); do
+  if curl -fs -o /dev/null --max-time 5 "http://127.0.0.1:$PORT/actuator/health"; then
+    echo "==> Deployed: the app answers on port $PORT"
+    exit 0
+  fi
+  sleep 1
+done
+echo "ERROR: no answer on port $PORT after 1 minute" >&2
+journalctl -u javaparams -n 30 --no-pager >&2
+exit 1
 REMOTE_CMDS
-
-echo "==> Deployed. Health check:"
-ssh "$REMOTE" 'curl -s -o /dev/null -w "app /actuator/health -> HTTP %{http_code}\n" http://127.0.0.1:8080/actuator/health || true'

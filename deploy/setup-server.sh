@@ -1,87 +1,80 @@
 #!/usr/bin/env bash
 #
-# One-time server bootstrap for javaparams on a small Ubuntu/Debian Droplet.
-# Run as root on the server, from the repo's deploy/ directory:
+# One-time setup of javaparams on the boaglio.com server, next to the blog and the other apps.
+# Run as root on the server, from a copy of this repository:
 #
-#     sudo bash setup-server.sh
+#     sudo bash deploy/setup-server.sh
 #
-# Idempotent: safe to re-run. Installs a swap file, a Temurin 25 JRE, nginx +
-# certbot, a dedicated service user, and the systemd/nginx units. It does NOT
-# fetch TLS certs or start the app — see the printed next steps.
+# Safe to run again. It installs no packages: Apache, certbot and Java 25 are already on that server.
+# It only adds files of its own; the sites of the other apps are not changed.
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_USER=javaparams
 APP_HOME=/opt/javaparams
-SWAP_FILE=/swapfile
-SWAP_SIZE=1G
+ENV_FILE=/etc/javaparams/javaparams.env
 DOMAIN=javaparams.boaglio.com
+SITES=/etc/apache2/sites-available
 
-if [[ $EUID -ne 0 ]]; then echo "Please run as root (sudo)." >&2; exit 1; fi
+fail() { echo "ERROR: $*" >&2; exit 1; }
 
-echo "==> 1/6  Swap file ($SWAP_SIZE) — essential on a 512 MB box"
-if ! swapon --show | grep -q "$SWAP_FILE"; then
-  if [[ ! -f "$SWAP_FILE" ]]; then
-    fallocate -l "$SWAP_SIZE" "$SWAP_FILE" || dd if=/dev/zero of="$SWAP_FILE" bs=1M count=1024
-    chmod 600 "$SWAP_FILE"
-    mkswap "$SWAP_FILE"
-  fi
-  swapon "$SWAP_FILE"
-  grep -q "$SWAP_FILE" /etc/fstab || echo "$SWAP_FILE none swap sw 0 0" >> /etc/fstab
-fi
-# Only lean on swap under real pressure.
-sysctl -w vm.swappiness=20 >/dev/null
-grep -q '^vm.swappiness' /etc/sysctl.conf || echo 'vm.swappiness=20' >> /etc/sysctl.conf
+[[ $EUID -eq 0 ]] || fail "please run as root (sudo)"
+for c in java apachectl a2ensite certbot curl ss; do command -v "$c" >/dev/null || fail "$c not found"; done
+java -version 2>&1 | grep -q '"25' || fail "Java 25 is needed: $(java -version 2>&1 | head -1)"
 
-echo "==> 2/6  Packages: Temurin 25 JRE, nginx, certbot"
-export DEBIAN_FRONTEND=noninteractive
-apt-get update -y
-apt-get install -y wget gnupg ca-certificates nginx certbot python3-certbot-nginx
-# Adoptium (Temurin) apt repo for a headless JRE 25.
-if ! command -v java >/dev/null || ! java -version 2>&1 | grep -q '"25'; then
-  mkdir -p /etc/apt/keyrings
-  wget -qO - https://packages.adoptium.net/artifactory/api/gpg/key/public \
-    | gpg --dearmor -o /etc/apt/keyrings/adoptium.gpg
-  echo "deb [signed-by=/etc/apt/keyrings/adoptium.gpg] https://packages.adoptium.net/artifactory/deb $(. /etc/os-release; echo "$VERSION_CODENAME") main" \
-    > /etc/apt/sources.list.d/adoptium.list
-  apt-get update -y
-  apt-get install -y temurin-25-jre
-fi
-
-echo "==> 3/6  Service user and directories"
+echo "==> 1/4  Service user and folders"
 id -u "$APP_USER" >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin "$APP_USER"
-mkdir -p "$APP_HOME/data" /etc/javaparams
-chown -R "$APP_USER:$APP_USER" "$APP_HOME"
+install -d -o "$APP_USER" -g "$APP_USER" "$APP_HOME" "$APP_HOME/data"
+install -d /etc/javaparams
 
-echo "==> 4/6  Environment file (/etc/javaparams/javaparams.env)"
-if [[ ! -f /etc/javaparams/javaparams.env ]]; then
-  cp "$SCRIPT_DIR/javaparams.env" /etc/javaparams/javaparams.env
-  echo "    !! Edit /etc/javaparams/javaparams.env and set GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET"
+echo "==> 2/4  Settings ($ENV_FILE)"
+if [[ ! -f $ENV_FILE ]]; then
+  install -o root -g root -m 600 "$SCRIPT_DIR/javaparams.env" "$ENV_FILE"
 else
-  echo "    kept existing /etc/javaparams/javaparams.env"
+  echo "    kept the existing file"
 fi
-chmod 600 /etc/javaparams/javaparams.env
-chown root:root /etc/javaparams/javaparams.env
+PORT=$(sed -n 's/^SERVER_PORT=//p' "$ENV_FILE")
+grep -q "http://127.0.0.1:$PORT/" "$SCRIPT_DIR/apache/$DOMAIN-le-ssl.conf" \
+  || fail "SERVER_PORT=$PORT is not the port in deploy/apache/$DOMAIN-le-ssl.conf"
+if ! systemctl is-active --quiet javaparams && [[ -n $(ss -Hltn "sport = :$PORT") ]]; then
+  fail "port $PORT is used by another program: change it in $ENV_FILE and in deploy/apache/$DOMAIN-le-ssl.conf"
+fi
 
-echo "==> 5/6  systemd service"
-cp "$SCRIPT_DIR/javaparams.service" /etc/systemd/system/javaparams.service
+echo "==> 3/4  systemd service"
+install -o root -g root -m 644 "$SCRIPT_DIR/javaparams.service" /etc/systemd/system/javaparams.service
 systemctl daemon-reload
-systemctl enable javaparams >/dev/null
+systemctl enable javaparams
 
-echo "==> 6/6  nginx site (HTTP; certbot adds HTTPS)"
-cp "$SCRIPT_DIR/nginx-javaparams.conf" /etc/nginx/sites-available/javaparams
-ln -sf /etc/nginx/sites-available/javaparams /etc/nginx/sites-enabled/javaparams
-[[ -e /etc/nginx/sites-enabled/default ]] && rm -f /etc/nginx/sites-enabled/default
-nginx -t && systemctl reload nginx
+echo "==> 4/4  Apache and certificate"
+# enable_site FILE: installs one site and reloads Apache; if Apache says no, puts back what was there
+enable_site() {
+  local site=$SITES/$1 before=""
+  if [[ -f $site ]]; then before=$(mktemp); cp -p "$site" "$before"; fi
+  install -o root -g root -m 644 "$SCRIPT_DIR/apache/$1" "$site"
+  a2ensite -q "${1%.conf}"
+  if apachectl configtest; then
+    systemctl reload apache2
+    [[ -z $before ]] || rm -f "$before"
+    return 0
+  fi
+  if [[ -n $before ]]; then mv "$before" "$site"; else a2dissite -q "${1%.conf}"; rm -f "$site"; fi
+  fail "Apache rejected $1: undone, nothing reloaded"
+}
+
+a2enmod -q proxy proxy_http headers rewrite ssl
+# port 80 first: certbot needs a site with this name to answer the challenge
+enable_site "$DOMAIN.conf"
+if [[ ! -f /etc/letsencrypt/live/$DOMAIN/fullchain.pem ]]; then
+  certbot certonly --apache --non-interactive --cert-name "$DOMAIN" -d "$DOMAIN" \
+    || fail "no certificate: fix the problem above and run this again"
+fi
+enable_site "$DOMAIN-le-ssl.conf"
 
 cat <<EOF
 
 Done. Next steps:
-  1. Point DNS: an A record  $DOMAIN  ->  this Droplet's public IP.
-  2. Edit secrets:  sudo nano /etc/javaparams/javaparams.env   (GitHub OAuth creds)
-  3. Deploy the jar from your dev machine:  ./deploy/deploy.sh <server-ip-or-host>
-  4. Get TLS:  sudo certbot --nginx -d $DOMAIN --redirect -m boaglio@gmail.com --agree-tos
-  5. Set the GitHub OAuth callback to:
-        https://$DOMAIN/login/oauth2/code/github
+  1. GitHub OAuth App callback:  https://$DOMAIN/login/oauth2/code/github
+  2. Its id and secret:          editor $ENV_FILE
+  3. On your PC:                 deploy/deploy.sh
 EOF

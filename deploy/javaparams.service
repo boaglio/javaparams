@@ -19,7 +19,6 @@ SuccessExitStatus=143
 Restart=on-failure
 RestartSec=5
 
-# Give the JVM room to shut down cleanly (H2 flushes to disk on exit).
 TimeoutStopSec=30
 
 # --- Hardening ---
@@ -27,7 +26,7 @@ NoNewPrivileges=true
 ProtectSystem=full
 ProtectHome=true
 PrivateTmp=true
-# The app only needs to write its H2 data directory.
+# The app only needs to write its data directory (JSON database).
 ReadWritePaths=/opt/javaparams/data
 
 [Install]
