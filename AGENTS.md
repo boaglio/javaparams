@@ -94,7 +94,8 @@ Tests reference the same variables (`src/test/resources/application.yaml`); expo
 - Data is one JSON file, `/opt/javaparams/data/javaparams-db.json`, seeded from `db/catalog.json` only when it does
   not exist, so likes survive restarts and deploys.
 - The scripts are in **`deploy/`**, see [`deploy/DEPLOY.md`](deploy/DEPLOY.md): `setup-server.sh` once on the server,
-  then `deploy/deploy.sh` on the PC builds the jar and ships it.
+  then `deploy/deploy.sh`, also on the server, for each update (pull, build, restart, back to the previous jar on
+  failure). The scripts run on the server and never use ssh.
 
 ## Useful URLs (when running locally)
 

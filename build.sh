@@ -17,8 +17,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 export GITHUB_CLIENT_ID="${GITHUB_CLIENT_ID:-dummy}"
 export GITHUB_CLIENT_SECRET="${GITHUB_CLIENT_SECRET:-dummy}"
 
-# Keep the local build's own heap modest; unrelated to the app's runtime tuning.
-export MAVEN_OPTS="${MAVEN_OPTS:-} -Xmx512m"
+# Keep the build's own heap modest (a caller's MAVEN_OPTS comes last, so it wins); unrelated to the app's runtime tuning.
+export MAVEN_OPTS="-Xmx512m ${MAVEN_OPTS:-}"
 
 if [[ -x ./mvnw ]] && [[ -f .mvn/wrapper/maven-wrapper.jar ]]; then
   MVN=./mvnw

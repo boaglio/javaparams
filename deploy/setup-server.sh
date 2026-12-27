@@ -5,7 +5,7 @@
 #
 #     sudo bash deploy/setup-server.sh
 #
-# Safe to run again. It installs no packages: Apache, certbot and Java 25 are already on that server.
+# Safe to run again. It installs no packages: Apache, certbot, Maven and JDK 25 are already on that server.
 # It only adds files of its own; the sites of the other apps are not changed.
 
 set -euo pipefail
@@ -20,7 +20,7 @@ SITES=/etc/apache2/sites-available
 fail() { echo "ERROR: $*" >&2; exit 1; }
 
 [[ $EUID -eq 0 ]] || fail "please run as root (sudo)"
-for c in java apachectl a2ensite certbot curl ss; do command -v "$c" >/dev/null || fail "$c not found"; done
+for c in java javac mvn git apachectl a2ensite certbot curl ss; do command -v "$c" >/dev/null || fail "$c not found"; done
 java -version 2>&1 | grep -q '"25' || fail "Java 25 is needed: $(java -version 2>&1 | head -1)"
 
 echo "==> 1/4  Service user and folders"
@@ -76,5 +76,5 @@ cat <<EOF
 Done. Next steps:
   1. GitHub OAuth App callback:  https://$DOMAIN/login/oauth2/code/github
   2. Its id and secret:          editor $ENV_FILE
-  3. On your PC:                 deploy/deploy.sh
+  3. Here, on the server:        deploy/deploy.sh
 EOF

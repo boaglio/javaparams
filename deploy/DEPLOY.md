@@ -1,7 +1,7 @@
 # Deploying javaparams to javaparams.boaglio.com
 
-The app runs on the boaglio.com server (Ubuntu, Apache, certbot, Java 25), next to the blog and other apps, as its
-own `systemd` service. The jar is built on your PC; the server only runs it.
+The app runs on the boaglio.com server (Ubuntu, Apache, certbot, Maven, JDK 25), next to the blog and other apps, as its
+own `systemd` service. The scripts run on the server, as root, in a clone of this repository, and never use ssh.
 
 ```
  Internet ──HTTPS──▶ Apache (:443) ──HTTP──▶ Spring Boot (127.0.0.1:8086)
@@ -11,8 +11,8 @@ own `systemd` service. The jar is built on your PC; the server only runs it.
 
 | File | Role | Installed to |
 |------|------|--------------|
-| `setup-server.sh` | setup, once, as root on the server | — |
-| `deploy.sh` | build, copy the jar, restart, health check (on your PC) | — |
+| `setup-server.sh` | setup, once | — |
+| `deploy.sh` | each update: pull, build, restart, health check, back to the previous jar on failure | — |
 | `javaparams.service` | systemd unit | `/etc/systemd/system/` |
 | `javaparams.env` | secrets, port and JVM options | `/etc/javaparams/javaparams.env` |
 | `apache/*.conf` | sites for ports 80 and 443 | `/etc/apache2/sites-available/` |
@@ -32,14 +32,23 @@ own `systemd` service. The jar is built on your PC; the server only runs it.
    ```
 
    Until the first deploy the site answers 503.
-5. **On your PC**: `deploy/deploy.sh`
+5. **Deploy**, also on the server: `deploy/deploy.sh`
 6. **Check**: `curl https://javaparams.boaglio.com/actuator/health` says `{"status":"UP"}` (it may also list
    `groups`), then open the site and log in with GitHub.
 
 ## Updates
 
-`deploy/deploy.sh`, on your PC. Likes are kept. After a change in `deploy/apache/` or `javaparams.service`, pull on the
-server and run `setup-server.sh` again (it keeps `javaparams.env`).
+Push from your PC, then on the server:
+
+```bash
+deploy/deploy.sh           # --fast skips the tests, --no-pull builds what is already there
+```
+
+Likes are kept. After a change in `deploy/apache/` or `javaparams.service`, `git pull` and run `setup-server.sh` again
+(it keeps `javaparams.env`).
+
+The build needs a few hundred MB while the old version is still running. If the server gets too slow, use `--fast`, or
+run `systemctl stop javaparams` first.
 
 The port is in two places: `SERVER_PORT` in `/etc/javaparams/javaparams.env` and `apache/javaparams.boaglio.com-le-ssl.conf`.
 
