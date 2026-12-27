@@ -6,7 +6,7 @@ Get fast your best JVM parameters parameter!
 
 ## Check online
 
-* [Java Params](https://javaparams.herokuapp.com/)
+* [Java Params](https://javaparams.boaglio.com/)
 
 ## Wanna help ?
 

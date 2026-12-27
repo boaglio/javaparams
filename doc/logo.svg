@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Java Params">
+  <!-- "-X", how JVM parameters start, and a terminal cursor -->
+  <rect width="512" height="512" fill="#14213d"/>
+  <g fill="none" stroke-width="44" stroke-linecap="round">
+    <path d="M84 246h80" stroke="#fca311"/>
+    <path d="M222 156l128 180M350 156l-128 180" stroke="#fff"/>
+  </g>
+  <rect x="392" y="336" width="72" height="22" rx="6" fill="#fca311"/>
+</svg>

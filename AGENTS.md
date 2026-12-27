@@ -6,7 +6,7 @@ Guidance for AI coding agents working in the **javaparams** repository.
 
 **Java Params** is a small Spring Boot web app that serves a curated, community-liked guide of JVM parameters. Users browse the most-liked parameters publicly, log in with GitHub (OAuth2), and "like" parameters (one vote per user). It exposes both a Thymeleaf-rendered page and a JSON REST API.
 
-Live demo: https://javaparams.herokuapp.com/ · Source: https://github.com/boaglio/javaparams
+Live demo: https://javaparams.boaglio.com/ · Source: https://github.com/boaglio/javaparams
 
 ## Tech stack
 
